@@ -43,6 +43,9 @@ public class Product implements Serializable {
         this.imgUrl = imgUrl;
     }
 
+    public Product(long l, String phone, String goodPhone, double v, String s, Instant parse) {
+    }
+
     public Long getId() {
         return id;
     }
