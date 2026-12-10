@@ -1,6 +1,7 @@
 package com.josev001.dscatalog.services;
 
 import com.josev001.dscatalog.repositories.ProductRepository;
+import com.josev001.dscatalog.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceTests {
@@ -21,15 +23,29 @@ public class ProductServiceTests {
 
     private long existingId;
     private long nonExistingId;
+    private long dependentId;
 
     @BeforeEach
     void setUp() throws Exception {
         existingId = 1L;
-        nonExistingId = 1000L;
+        nonExistingId = 2L;
+        dependentId = 3L;
+
+        //Importe static do mockito permite chamar os metodos sem ele na frente(Não implementado aqui apenas deixando anotado !)
+        Mockito.lenient().doNothing().when(repository).deleteById(existingId);
+        Mockito.lenient().doThrow(DataIntegrityViolationException.class).when(repository).deleteById(dependentId);
 
         Mockito.lenient().when(repository.existsById(existingId)).thenReturn(true);
         Mockito.lenient().when(repository.existsById(nonExistingId)).thenReturn(false);
-        Mockito.lenient().doNothing().when(repository).deleteById(existingId);
+        Mockito.lenient().when(repository.existsById(dependentId)).thenReturn(true);
+    }
+
+    @Test
+    public void deleteShouldThrowResourceNotFoundExceptionWhenIdDoesNotExist() {
+
+        Assertions.assertThrows(ResourceNotFoundException.class, () -> {
+            service.delete(nonExistingId); //Vai lançar uma exceção, então o teste vai passar.
+        });
     }
 
     @Test
