@@ -1,16 +1,24 @@
 package com.josev001.dscatalog.services;
 
+import com.josev001.dscatalog.entities.Product;
 import com.josev001.dscatalog.repositories.ProductRepository;
 import com.josev001.dscatalog.services.exceptions.ResourceNotFoundException;
+import com.josev001.dscatalog.tests.Factory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
+import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceTests {
@@ -24,12 +32,23 @@ public class ProductServiceTests {
     private long existingId;
     private long nonExistingId;
     private long dependentId;
+    private PageImpl<Product> page;
+    private Product product;
 
     @BeforeEach
     void setUp() throws Exception {
         existingId = 1L;
         nonExistingId = 2L;
         dependentId = 3L;
+        product = Factory.createProduct();
+        page = new PageImpl<>(List.of(product));
+
+        Mockito.lenient().when(repository.findAll((Pageable)ArgumentMatchers.any())).thenReturn(page);
+
+        Mockito.lenient().when(repository.save(ArgumentMatchers.any())).thenReturn(product);
+
+        Mockito.lenient().when(repository.findById(existingId)).thenReturn(Optional.of(product));
+        Mockito.lenient().when(repository.findById(nonExistingId)).thenReturn(Optional.empty());
 
         //Importe static do mockito permite chamar os metodos sem ele na frente(Não implementado aqui apenas deixando anotado !)
         Mockito.lenient().doNothing().when(repository).deleteById(existingId);
