@@ -1,5 +1,6 @@
 package com.josev001.dscatalog.services;
 
+import com.josev001.dscatalog.dto.ProductDTO;
 import com.josev001.dscatalog.entities.Product;
 import com.josev001.dscatalog.repositories.ProductRepository;
 import com.josev001.dscatalog.services.exceptions.ResourceNotFoundException;
@@ -14,7 +15,9 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
@@ -60,6 +63,18 @@ public class ProductServiceTests {
     }
 
     @Test
+    public void findAllPagedShouldReturnPage(){
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<ProductDTO> result = service.findAllPaged(pageable);
+
+        Assertions.assertNotNull(result);
+        Mockito.verify(repository, Mockito.times(1)).findAll(pageable);
+
+    }
+
+    @Test
     public void deleteShouldThrowResourceNotFoundExceptionWhenIdDoesNotExist() {
 
         Assertions.assertThrows(ResourceNotFoundException.class, () -> {
@@ -78,4 +93,52 @@ public class ProductServiceTests {
 
     }
 
+    @Test
+    public void findByIdProductShouldReturnProductDTOWhenIdExists() {
+        Mockito.when(repository.findById(existingId)).thenReturn(Optional.of(product));
+
+        ProductDTO result = service.findById(existingId);
+
+        Assertions.assertNotNull(result);
+
+        Mockito.verify(repository, Mockito.times(1)).findById(existingId);
+    }
+
+    @Test
+    public void findByIdShouldThrowResourceNotFoundExceptionWhenIdDoesNotExist(){
+
+        Mockito.when(repository.findById(nonExistingId)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(ResourceNotFoundException.class, () -> {
+            service.findById(nonExistingId);
+        });
+
+        Mockito.verify(repository, Mockito.times(1)).findById(nonExistingId);
+
+    }
+
+    @Test
+    public void updateShouldReturnProductDTOWhenIdExists() {
+        Mockito.when(repository.getReferenceById(existingId)).thenReturn(product);
+
+        ProductDTO result = service.update(existingId, new ProductDTO(product));
+
+        Assertions.assertNotNull(result);
+
+        Mockito.verify(repository, Mockito.times(1)).getReferenceById(existingId);
+
+        Mockito.verify(repository, Mockito.times(1)).save(Mockito.any(Product.class));
+    }
+
+    @Test
+    public void updateShouldThrowResourceNotFoundExceptionWhenIdDoesNotExist() {
+        Mockito.when(repository.getReferenceById(nonExistingId)).thenThrow(ResourceNotFoundException.class);
+
+        Assertions.assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.update(nonExistingId, new ProductDTO(product))
+        );
+
+        Mockito.verify(repository, Mockito.times(1)).getReferenceById(nonExistingId);
+    }
 }
